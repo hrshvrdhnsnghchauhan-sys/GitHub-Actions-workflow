@@ -1,0 +1,24 @@
+name: Daily repository check
+
+on:
+  schedule:
+    # 23:55 IST = 18:25 UTC
+    - cron: '25 18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Daily health check
+        shell: bash
+        run: |
+          echo "Daily repository check: $(date -u '+%Y-%m-%d %H:%M:%S UTC')"
+          git status --short
+          echo "No automatic contribution commits are created."
