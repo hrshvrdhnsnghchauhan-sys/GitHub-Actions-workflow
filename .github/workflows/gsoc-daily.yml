@@ -1,0 +1,47 @@
+name: GSoC daily report
+
+on:
+  schedule:
+    - cron: '30 1 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/**'
+      - 'tests/**'
+      - 'config.json'
+      - '.github/workflows/gsoc-daily.yml'
+      - '.github/workflows/gsoc-weekly.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gsoc-daily
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate configuration and run unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Generate read-only report
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/report.py --mode daily --output reports/daily.md
+      - name: Archive report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gsoc-daily-report
+          path: reports/daily.md
+          retention-days: 30
+          if-no-files-found: warn

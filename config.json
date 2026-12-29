@@ -1,0 +1,32 @@
+{
+  "github_user": "hrshvrdhnsnghchauhan-sys",
+  "repositories": [
+    {
+      "repo": "scikit-learn/scikit-learn",
+      "focus": "Python, ML"
+    },
+    {
+      "repo": "pandas-dev/pandas",
+      "focus": "Python, data analysis"
+    },
+    {
+      "repo": "jupyter/notebook",
+      "focus": "Python, Jupyter"
+    },
+    {
+      "repo": "huggingface/transformers",
+      "focus": "Python, AI/ML"
+    },
+    {
+      "repo": "sympy/sympy",
+      "focus": "Python, scientific computing"
+    }
+  ],
+  "labels": [
+    "good first issue",
+    "help wanted",
+    "good first contribution"
+  ],
+  "max_per_repository": 5,
+  "search_pages": 2
+}
