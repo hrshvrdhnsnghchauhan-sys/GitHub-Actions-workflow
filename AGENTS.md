@@ -11,3 +11,6 @@ This repository includes read-only reporting and a manually approved Codex patch
 
 ## No-extra-cost default
 Use the local free_codex module with ChatGPT sign-in, not an API key. Never copy Codex auth caches into CI, upload credentials or enable the paid workflow unless the owner explicitly requests it. Local code generation and container testing require a specific approved issue; submission separately requires the exact reviewed patch and explicit approval.
+
+## Laptop-off cloud task
+Use cloud-queue.json as the per-issue human approval record. Recheck policy and scope before coding. If there are no eligible approved entries, report candidates for review without making changes. Never submit a PR or write to an upstream repository automatically; keep proposed changes in the temporary cloud workspace or present a reviewable diff. Never claim execution if the task lacks a usable environment. Do not purchase API credits, use API keys, or upload login credentials.

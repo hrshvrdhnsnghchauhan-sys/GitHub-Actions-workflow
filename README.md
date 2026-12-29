@@ -80,3 +80,19 @@ Read and understand the patch and both test logs. Create the correct personal fo
 Enter a meaningful PR title and explanation, and type SUBMIT only when you approve the exact patch. Script rechecks upstream base, issue, fork, patch hash and tests before pushing to your fork and opening a PR via your existing GitHub CLI browser authorization. It will not submit automatically on an unreviewed issue. Local manifests are not cryptographic attestations of tests; do not edit them. Use manual submission if GitHub permissions or upstream policy require it.
 
 No API credentials or Codex login files are ever placed in Actions secrets. Use the paid workflow only if you later specifically choose to enable it.
+
+
+## Laptop-off cloud coding queue (no paid API)
+
+The scheduled ChatGPT cloud task can read this repository through its connected GitHub account. It uses current ChatGPT plan allowances, not a paid API key. Task availability, execution environment, network/dependency access and usage limits apply.
+
+Review the daily issue report. Confirm upstream AI/contribution policy, issue availability and scope. Ask ChatGPT to add the specifically approved issue to cloud-queue.json, or edit it yourself. Each approved_issues entry should have:
+- repository: a repository in config.json
+- issue_number: positive integer
+- policy_url: an upstream policy or maintainer permission link
+- approved_by: hrshvrdhnsnghchauhan-sys
+- approved: true
+- setup_command and test_command: project-specific public dependency and test commands, no secrets
+- scope: concise human-approved task description
+
+Only explicitly approved entries can be coded; queued items are never permission to post, fork, commit, push or open a PR. The scheduled task rechecks availability and policy, prepares a patch and tests when a cloud coding environment is available, and reports limitations truthfully. Review the actual patch and test results before authorizing any external submission separately. Remove a completed or revoked entry when no further work is desired. No artificial or scheduled commits are generated. The local workflow remains available as a fallback; paid API remains opt-in only.
