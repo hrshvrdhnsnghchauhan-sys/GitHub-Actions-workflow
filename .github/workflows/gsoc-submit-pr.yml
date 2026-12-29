@@ -1,4 +1,4 @@
-name: GSoC submit approved PR
+name: GSoC submit approved PR (paid pipeline opt-in)
 on:
   workflow_dispatch:
     inputs:
@@ -34,7 +34,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   submit:
-    if: github.actor == 'hrshvrdhnsnghchauhan-sys' && github.ref == 'refs/heads/main' && inputs.approved
+    if: vars.GSOC_ENABLE_PAID_API == 'true' && github.actor == 'hrshvrdhnsnghchauhan-sys' && github.ref == 'refs/heads/main' && inputs.approved
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: gsoc-submit

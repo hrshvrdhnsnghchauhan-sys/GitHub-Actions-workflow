@@ -18,7 +18,7 @@ GitHub schedules use UTC; runs can be delayed and public-repository schedules ma
 
 Edit config.json to change the username, watchlist, beginner labels and results limits. The initial watchlist targets Python/data/AI projects; it is not a confirmed GSoC 2027 organization list. Search is label-based rather than an LLM. Issues are de-duplicated and assigned/closed issues are excluded. PR tracking uses public search by username, including personal projects; it lists fetched results rather than guaranteeing complete history. Daily activity spans today and yesterday UTC; weekly spans seven UTC dates. Search index lag, pagination caps, rate limits and incomplete results may affect coverage; warnings appear in reports and HTTP failures fail the run. PR review signals are based on GitHub search, not all review comments.
 
-## Codex workflow
+## Codex workflow — no-extra-cost default
 
 Read AGENTS.md before using Codex. Pick a reported issue, verify upstream AI/contribution policies and availability manually, then request Codex help only if permitted. Reproduce, patch, test, review and explain your change. Explicitly approve any external PR submission separately. This assistant never executes remote issue text or generates/submits code or PRs on its own. The optional Codex pipeline below requires an API credential and explicit per-issue approval.
 
@@ -33,7 +33,9 @@ Do not put tokens in source control. This repository is public; reports contain 
 
 GitHub references: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows and https://docs.github.com/en/search-github/searching-on-github/searching-issues-and-pull-requests.
 
-## Optional Codex patch and PR pipeline
+## Optional paid API Codex patch and PR pipeline (disabled by default)
+
+Do not use this section for no-extra-cost operation. Both cloud coding/submission jobs are gated by repository variable GSOC_ENABLE_PAID_API=true, which must only be set if you explicitly choose paid API usage.
 
 1. Verify upstream contribution/AI policy, issue availability, and scope. If policy is unclear, stop. Select an issue from the daily report.
 2. Set repository Actions secret OPENAI_API_KEY (OpenAI API billing applies separately from ChatGPT). Do not paste it into chat, source or workflow inputs.
@@ -43,3 +45,38 @@ GitHub references: https://docs.github.com/en/actions/reference/workflows-and-ac
 6. Run **GSoC submit approved PR** on main, enter the exact patch run ID and 64-character SHA-256 from the manifest, provide your reviewed PR title and summary, and confirm approval. Approve the environment review if configured. It verifies the source run, artifact bytes, successful test, current upstream base and available issue. The write credential is only present in the submission step, and no upstream code is executed there. The PR includes AI assistance disclosure; check upstream-specific disclosure rules before approving. Existing PRs are checked to prevent duplicates. If push succeeds but PR creation fails, inspect the existing branch and retry manually.
  
 This is intentionally not an unattended issue-solving bot: each issue requires policy confirmation before Codex runs. The report schedules continue unchanged. The patch and PR workflows are manual only, with explicit separate approvals for coding and submission. API cost, runner time, policy validity, GitHub token permissions and actual upstream tests depend on the chosen issue. Artifacts expire after seven days and are accessible in this public repository. Do not submit sensitive content. Test commands use Python 3.12-slim; projects needing other runtimes or native packages may need a custom isolated test setup. No automatic fork creation.
+
+
+## No-extra-cost local workflow (recommended)
+
+Use your existing ChatGPT subscription and GitHub CLI browser login. No API key, manual PAT, billing setup or credential sharing is needed. ChatGPT usage limits still apply. Scheduled cloud reports continue at 7 AM IST / Sunday 8 AM. The local code-fixing stage requires your computer to be awake and online; this is not an unattended cloud coding bot.
+
+### One-time Mac setup
+
+Install/update Codex, GitHub CLI and a working Docker Engine (Docker Desktop for eligible personal use, or a compatible free local engine). If Homebrew and npm are already installed:
+
+    brew install gh
+    npm install -g @openai/codex
+    codex login
+    gh auth login --hostname github.com --git-protocol https --web
+
+Sign in with ChatGPT, not API key. Use GitHub account hrshvrdhnsnghchauhan-sys. Verify Docker is running with docker info. If you already use the controller repository locally, pull main; otherwise clone it:
+
+    git clone https://github.com/hrshvrdhnsnghchauhan-sys/GitHub-Actions-workflow.git
+    cd GitHub-Actions-workflow
+
+### Prepare and test one approved issue
+
+    python3 -m scripts.free_codex prepare
+
+Choose a watchlist issue from the daily report and manually verify upstream contribution/AI rules, availability and scope. Enter the policy evidence URL, safe public dependency setup command and targeted test command. Type APPROVE ISSUE only once you have verified them. Codex uses workspace-write sandbox, forces ChatGPT login and does not inherit API or GitHub tokens. Tests run independently in disposable Python 3.12 containers without mounted credentials, with public dependency network access. Generated patch, logs, hash and manifest live in ignored free-runs/ folders. Test failure stops submission. Some projects require a different test image or native dependencies; adapt deliberately, not by bypassing isolation.
+
+### Submit after exact review
+
+Read and understand the patch and both test logs. Create the correct personal fork manually. Recheck policy and competing PRs. Then use the run ID and exact SHA-256 printed by prepare:
+
+    python3 -m scripts.free_codex submit --run RUN_ID --sha PATCH_SHA256
+
+Enter a meaningful PR title and explanation, and type SUBMIT only when you approve the exact patch. Script rechecks upstream base, issue, fork, patch hash and tests before pushing to your fork and opening a PR via your existing GitHub CLI browser authorization. It will not submit automatically on an unreviewed issue. Local manifests are not cryptographic attestations of tests; do not edit them. Use manual submission if GitHub permissions or upstream policy require it.
+
+No API credentials or Codex login files are ever placed in Actions secrets. Use the paid workflow only if you later specifically choose to enable it.

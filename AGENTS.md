@@ -8,3 +8,6 @@ This repository includes read-only reporting and a manually approved Codex patch
 4. Work in a local branch/fork only after authorization. Follow upstream style and run the relevant tests. Never fabricate test results or credentials.
 5. Provide the diff, rationale, tests, risks, policy evidence and proposed PR description. Harshvardhan must understand and approve the exact diff and submission. The owner may explicitly authorize submission of the exact SHA-256-reviewed patch through the separate submission workflow. No external writes are allowed from the coding or testing jobs.
 6. Record useful feedback and learn from review. GSoC participation is not guaranteed; verify the official 2027 list when available.
+
+## No-extra-cost default
+Use the local free_codex module with ChatGPT sign-in, not an API key. Never copy Codex auth caches into CI, upload credentials or enable the paid workflow unless the owner explicitly requests it. Local code generation and container testing require a specific approved issue; submission separately requires the exact reviewed patch and explicit approval.
