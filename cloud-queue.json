@@ -1,4 +1,15 @@
 {
   "schema_version": 1,
-  "approved_issues": []
+  "approved_issues": [
+    {
+      "repository": "pandas-dev/pandas",
+      "issue_number": 42005,
+      "policy_url": "https://github.com/pandas-dev/pandas/blob/main/AGENTS.md",
+      "approved_by": "hrshvrdhnsnghchauhan-sys",
+      "approved": true,
+      "setup_command": "python -m pip install -e '.[test]'",
+      "test_command": "python -m pytest pandas/tests/apply/test_frame_apply.py -q",
+      "scope": "Harshvardhan explicitly approved this issue and GitHub assignment was confirmed on 2026-12-29. Recheck assignment to him, current competing PRs, upstream AGENTS.md and contributing.rst. Reproduce the documented result_type/axis=0 inconsistency on current main; if still present, prepare a minimal documentation clarification and focused regression/example tests as appropriate. Do not change public API semantics without maintainer guidance. Stop if already fixed or policy/scope unclear. Follow pandas-review with fresh session if available, otherwise flag review pending. Do not generate PR title/body on user's behalf: provide technical notes and disclosure details only; user must author PR and review/modify changes personally. Never post, push, fork, claim, or open a PR upstream. No paid API; test failures/limitations must be reported honestly."
+    }
+  ]
 }
