@@ -1,4 +1,15 @@
 {
   "schema_version": 1,
-  "approved_issues": []
+  "approved_issues": [
+    {
+      "repository": "pandas-dev/pandas",
+      "issue_number": 33059,
+      "policy_url": "https://github.com/pandas-dev/pandas/blob/main/AGENTS.md",
+      "approved_by": "hrshvrdhnsnghchauhan-sys",
+      "approved": true,
+      "setup_command": "python -m pip install -e '.[test,plot]'",
+      "test_command": "python -m pytest pandas/tests/plotting/test_groupby.py pandas/tests/plotting/test_boxplot_method.py -q",
+      "scope": "User explicitly approved; upstream assignment to hrshvrdhnsnghchauhan-sys verified. Recheck AI policy, assignment and competing PRs. Reproduce overlapping SeriesGroupBy.plot.box() on current main and inspect groupby plot accessor, plotting backend and boxplot. Prefer a narrow box-specific solution consistent with DataFrameGroupBy, preserving explicit axes, existing other plot kinds and user intent. If expected behavior needs maintainer decision, report alternatives and stop before speculative API changes; the user must personally ask maintainers. Prepare minimal reviewable diff and tests only if scope is justified. Run pandas-review in a fresh session if available; otherwise disclose pending. User must write PR title/body, review and modify code personally, and disclose AI usage. Do not post, claim, fork, push or create PRs upstream. No paid API; report exact tested version and limitations."
+    }
+  ]
 }
