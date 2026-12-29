@@ -1,0 +1,58 @@
+name: GSoC submit approved PR
+on:
+  workflow_dispatch:
+    inputs:
+      patch_run:
+        description: "Successful GSoC Codex patch run ID"
+        required: true
+        type: string
+      patch_sha256:
+        description: "Exact 64-character patch SHA-256 from review artifact"
+        required: true
+        type: string
+      pr_title:
+        description: "Human-reviewed PR title"
+        required: true
+        type: string
+      pr_summary:
+        description: "Human-reviewed rationale and test summary"
+        required: true
+        type: string
+      approved:
+        description: "I reviewed exact diff, test logs, policy and authorize external PR"
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+  issues: read
+  pull-requests: read
+concurrency:
+  group: gsoc-submit
+  cancel-in-progress: false
+jobs:
+  submit:
+    if: github.actor == 'hrshvrdhnsnghchauhan-sys' && github.ref == 'refs/heads/main' && inputs.approved
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: gsoc-submit
+    env:
+      SOURCE_RUN: ${{ inputs.patch_run }}
+      APPROVED_SHA: ${{ inputs.patch_sha256 }}
+      APPROVED: ${{ inputs.approved }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify exact approved artifact, upstream and tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/codex_pipeline.py submission-check
+      - name: Push to existing personal fork and open one PR
+        env:
+          GH_TOKEN: ${{ secrets.GSOC_PR_TOKEN }}
+          PR_TITLE: ${{ inputs.pr_title }}
+          PR_SUMMARY: ${{ inputs.pr_summary }}
+        run: python scripts/codex_pipeline.py submit

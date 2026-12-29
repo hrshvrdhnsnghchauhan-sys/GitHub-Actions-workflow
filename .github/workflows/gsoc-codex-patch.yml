@@ -1,0 +1,125 @@
+name: GSoC Codex patch
+on:
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: "Watchlist repository (owner/name)"
+        required: true
+        type: string
+      issue:
+        description: "Open issue number"
+        required: true
+        type: string
+      policy_url:
+        description: "Upstream policy/maintainer permission URL"
+        required: true
+        type: string
+      policy_confirmed:
+        description: "I verified AI use, issue availability and scope; approve coding"
+        required: true
+        type: boolean
+        default: false
+      setup:
+        description: "Public dependency setup command (no secrets)"
+        required: false
+        type: string
+        default: "python -m pip install -e ."
+      test:
+        description: "Specific test command (no secrets)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  issues: read
+concurrency:
+  group: gsoc-codex-patch
+  cancel-in-progress: false
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main' && github.actor == 'hrshvrdhnsnghchauhan-sys' && inputs.policy_confirmed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check authorization and prepare issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ inputs.repository }}
+          ISSUE: ${{ inputs.issue }}
+          POLICY: ${{ inputs.policy_url }}
+          CONFIRMED: ${{ inputs.policy_confirmed }}
+          SETUP: ${{ inputs.setup }}
+          TEST: ${{ inputs.test }}
+        run: python scripts/codex_pipeline.py prepare
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gsoc-approved-plan
+          path: |
+            plan.json
+            codex-task.txt
+          retention-days: 7
+  patch:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: gsoc-approved-plan
+      - name: Require API credential
+        env:
+          KEY_PRESENT: ${{ secrets.OPENAI_API_KEY != '' }}
+        run: |
+          if [ "$KEY_PRESENT" != true ]; then
+            echo "::error::Set OPENAI_API_KEY in repository Actions secrets to enable Codex."
+            exit 1
+          fi
+      - name: Checkout exact upstream revision
+        run: python -c 'from scripts.codex_pipeline import *; checkout(load_plan("plan.json"), "upstream")'
+      - name: Generate patch using official Codex Action
+        uses: openai/codex-action@72a8252ca7bc8723ad872daa57b92783c378dc11
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          prompt-file: codex-task.txt
+          working-directory: upstream
+          permission-profile: ":workspace"
+          safety-strategy: drop-sudo
+      - name: Collect minimal patch
+        run: python scripts/codex_pipeline.py collect
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gsoc-candidate
+          path: candidate/change.patch
+          retention-days: 7
+  test:
+    needs: [plan, patch]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: gsoc-approved-plan
+      - uses: actions/download-artifact@v4
+        with:
+          name: gsoc-candidate
+          path: candidate
+      - name: Independently test baseline and patched code
+        run: python scripts/codex_pipeline.py verify
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gsoc-reviewed-patch
+          path: review/
+          retention-days: 7
+          if-no-files-found: warn
