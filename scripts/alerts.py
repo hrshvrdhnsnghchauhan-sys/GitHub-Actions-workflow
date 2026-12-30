@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import smtplib
+import socket
 import ssl
 
 from scripts.codex_pipeline import CONTROLLER, OWNER
@@ -56,28 +57,113 @@ def event_info(kind, event):
     return None
 
 
+class ConfigurationError(ValueError):
+    """Only fixed messages with setting names may be logged."""
+
+
+class MailFailure(Exception):
+    """Safe diagnostic without the original SMTP text."""
+
+
+def settings(env):
+    host, user, password = (env.get("GSOC_SMTP_" + k) or "" for k in ("HOST", "USER", "PASSWORD"))
+    host, user = host.strip().lower(), user.strip()
+    if not host:
+        raise ConfigurationError("Missing GSOC_SMTP_HOST")
+    if not user:
+        raise ConfigurationError("Missing GSOC_SMTP_USER")
+    if not password.strip():
+        raise ConfigurationError("Missing GSOC_SMTP_PASSWORD")
+    if not re.fullmatch(r"[a-z0-9.-]+", host):
+        raise ConfigurationError("GSOC_SMTP_HOST must contain only the SMTP hostname")
+    if not re.fullmatch(r"[^\s,;<>@]+@[^\s,;<>@]+", user) or not user.isascii():
+        raise ConfigurationError("GSOC_SMTP_USER must be one full email address")
+    port = (env.get("GSOC_SMTP_PORT") or "").strip() or "465"
+    if port not in ("465", "587"):
+        raise ConfigurationError("GSOC_SMTP_PORT must be 465 or 587")
+    if host == "smtp.gmail.com":
+        # Google displays app passwords in groups. Never alter other providers' passwords.
+        compact = "".join(password.split())
+        if re.fullmatch(r"[A-Za-z0-9]{16}", compact):
+            if compact != password:
+                print("SMTP configuration: removed Gmail app password formatting spaces.")
+            password = compact
+        elif user.lower().endswith(("@gmail.com", "@googlemail.com")):
+            raise ConfigurationError("GSOC_SMTP_PASSWORD is not in Gmail app password format")
+    return host, user, password, int(port)
+
+
+def diagnostic(stage, exc):
+    """Never log exception strings, server replies, recipient keys or tracebacks."""
+    code, reply = None, b""
+    if isinstance(exc, smtplib.SMTPResponseException):
+        code, reply = exc.smtp_code, exc.smtp_error
+    elif isinstance(exc, smtplib.SMTPRecipientsRefused) and exc.recipients:
+        code, reply = next(iter(exc.recipients.values()))
+    fields = [f"stage={stage}", f"error={type(exc).__name__}"]
+    if isinstance(code, int) and 100 <= code <= 599:
+        fields.append(f"SMTP={code}")
+        if isinstance(reply, bytes):
+            match = re.match(rb"([245]\.\d{1,3}\.\d{1,3})(?:\s|$)", reply)
+            if match:
+                fields.append("status=" + match[1].decode("ascii"))
+    if isinstance(exc, ssl.SSLCertVerificationError):
+        hint = "TLS certificate verification failed. Check the provider hostname and trust chain."
+    elif isinstance(exc, ssl.SSLError):
+        hint = "TLS negotiation failed. Check the provider port and encryption mode."
+    elif isinstance(exc, socket.gaierror):
+        hint = "DNS lookup failed. Check GSOC_SMTP_HOST."
+    elif isinstance(exc, TimeoutError):
+        hint = "Timed out waiting for the SMTP service."
+    elif isinstance(exc, ConnectionRefusedError):
+        hint = "Server refused the connection. Check SMTP host and port."
+    elif isinstance(exc, smtplib.SMTPAuthenticationError) and code in (534, 535):
+        hint = "Login rejected. Check account security and the app password for GSOC_SMTP_USER."
+    elif isinstance(code, int) and 400 <= code < 500:
+        hint = "Temporary provider error. Check availability or quota before retrying."
+    elif isinstance(exc, smtplib.SMTPRecipientsRefused):
+        hint = "The provider refused the recipient."
+    elif isinstance(exc, smtplib.SMTPSenderRefused):
+        hint = "The provider refused the sender."
+    elif isinstance(exc, smtplib.SMTPDataError):
+        hint = "The provider rejected the message."
+    else:
+        hint = "Check provider settings for this stage."
+    return " ".join(fields) + ". " + hint
+
+
 def send(info, env):
     label, phase, link = info
-    host, user, password = (env.get("GSOC_SMTP_" + name) for name in ("HOST", "USER", "PASSWORD"))
-    if not all((host, user, password)):
-        raise ValueError("SMTP secrets missing")
-    if not re.fullmatch(r"[^\s,;<>@]+@[^\s,;<>@]+", user):
-        raise ValueError("Expected one mailbox")
-    port = int(env.get("GSOC_SMTP_PORT") or 465)
-    if port not in (465, 587):
-        raise ValueError("Use port 465 or 587")
-    msg = EmailMessage()
-    msg["From"] = msg["To"] = user
-    msg["Subject"] = f"[GSoC] {label} — {phase}"
-    msg.set_content(f"{label} — {phase}\nNotification time {datetime.now(IST):%Y-%m-%d %H:%M IST}\n{link}\n")
-    ctx = ssl.create_default_context()
-    connection = (smtplib.SMTP_SSL(host, port, context=ctx, timeout=20) if port == 465
-                  else smtplib.SMTP(host, port, timeout=20))
-    with connection as server:
-        if port == 587:
-            server.starttls(context=ctx)
-        server.login(user, password)
-        server.send_message(msg, from_addr=user, to_addrs=[user])
+    host, user, password, port = settings(env)
+    stage = "message"
+    try:
+        msg = EmailMessage()
+        msg["From"] = msg["To"] = user
+        msg["Subject"] = f"[GSoC] {label} — {phase}"
+        msg.set_content(f"{label} — {phase}\nNotification time {datetime.now(IST):%Y-%m-%d %H:%M IST}\n{link}\n")
+        stage = "TLS-setup"
+        ctx = ssl.create_default_context()
+        stage = "connect-TLS" if port == 465 else "connect"
+        print(f"SMTP configuration OK. Connecting on port {port}.")
+        connection = (smtplib.SMTP_SSL(host, port, context=ctx, timeout=20) if port == 465
+                      else smtplib.SMTP(host, port, timeout=20))
+        with connection as server:
+            if port == 587:
+                stage = "STARTTLS"
+                server.starttls(context=ctx)
+            stage = "login"
+            print("SMTP TLS established. Authenticating.")
+            server.login(user, password)
+            stage = "submit"
+            print("SMTP login succeeded. Submitting notification.")
+            server.send_message(msg, from_addr=user, to_addrs=[user])
+            stage = "quit"
+    except Exception as exc:
+        if stage == "quit":
+            # DATA was accepted. A failed QUIT should not cause a duplicate message.
+            print("::warning::SMTP cleanup failed after acceptance. " + diagnostic(stage, exc))
+            return
+        raise MailFailure(diagnostic(stage, exc)) from None
 
 
 def main():
@@ -91,10 +177,11 @@ def main():
         return
     try:
         send(info, os.environ)
-    except (OSError, ValueError, RuntimeError, smtplib.SMTPException):
-        # Never log mail addresses, authentication data or remote SMTP error text.
-        print("::error::Email not confirmed. Check GSOC_SMTP_HOST, GSOC_SMTP_USER, "
-              "GSOC_SMTP_PASSWORD and TLS settings. See README. No automatic retry.")
+    except ConfigurationError as exc:
+        print(f"::error::SMTP stage=configuration. {exc}.")
+        raise SystemExit(1) from None
+    except MailFailure as exc:
+        print(f"::error::Email not confirmed. {exc}")
         raise SystemExit(1) from None
     print("SMTP server accepted notification. Check your inbox for delivery.")
 
