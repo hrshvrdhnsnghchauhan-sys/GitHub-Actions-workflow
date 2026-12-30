@@ -24,13 +24,28 @@ class Diagnostics(unittest.TestCase):
         self.assertEqual(alerts.settings(gmail), ("smtp.gmail.com", "test@gmail.com", "abcdefghijklmnop", 465))
         self.assertEqual(alerts.settings(ENV)[2], ENV["GSOC_SMTP_PASSWORD"])
 
+    def test_gmail_copy_formatting(self):
+        gmail = dict(ENV, GSOC_SMTP_HOST="smtp.gmail.com", GSOC_SMTP_USER="test@gmail.com",
+                     GSOC_SMTP_PASSWORD='GSOC_SMTP_PASSWORD="abcd efgh\u200bijkl mnop"')
+        self.assertEqual(alerts.settings(gmail)[2], "abcdefghijklmnop")
+
+    @patch("scripts.alerts.smtplib.SMTP_SSL")
+    def test_unusual_format_gets_provider_response(self, smtp):
+        gmail = dict(ENV, GSOC_SMTP_HOST="smtp.gmail.com", GSOC_SMTP_USER="test@gmail.com")
+        server = smtp.return_value.__enter__.return_value
+        server.login.side_effect = smtplib.SMTPAuthenticationError(535, b"5.7.8 internal")
+        with redirect_stdout(io.StringIO()) as buf, self.assertRaisesRegex(alerts.MailFailure, "SMTP=535"):
+            alerts.send(INFO, gmail)
+        server.login.assert_called_once_with(gmail["GSOC_SMTP_USER"], gmail["GSOC_SMTP_PASSWORD"])
+        self.assertIn("::warning::", buf.getvalue())
+        self.assertNotIn(gmail["GSOC_SMTP_PASSWORD"], buf.getvalue())
+
     def test_configuration_errors_are_safe(self):
         for values, field in [
             (dict(GSOC_SMTP_USER="missing-at"), "USER"),
             (dict(GSOC_SMTP_HOST="https://example.org"), "HOST"),
             (dict(GSOC_SMTP_PORT="bad"), "PORT"),
             (dict(GSOC_SMTP_PASSWORD=""), "PASSWORD"),
-            (dict(GSOC_SMTP_HOST="smtp.gmail.com", GSOC_SMTP_USER="local@gmail.com"), "PASSWORD"),
         ]:
             with self.subTest(field=field), self.assertRaisesRegex(alerts.ConfigurationError, "GSOC_SMTP_"+field):
                 alerts.settings(dict(ENV, **values))

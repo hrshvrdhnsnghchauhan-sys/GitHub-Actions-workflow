@@ -83,13 +83,17 @@ def settings(env):
         raise ConfigurationError("GSOC_SMTP_PORT must be 465 or 587")
     if host == "smtp.gmail.com":
         # Google displays app passwords in groups. Never alter other providers' passwords.
-        compact = "".join(password.split())
+        clean = password.strip().removeprefix("GSOC_SMTP_PASSWORD=").strip()
+        if len(clean) > 1 and clean[0] == clean[-1] and clean[0] in ("'", '"', "`"):
+            clean = clean[1:-1]
+        compact = re.sub(r"[\s\u200b\ufeff]", "", clean)
         if re.fullmatch(r"[A-Za-z0-9]{16}", compact):
             if compact != password:
-                print("SMTP configuration: removed Gmail app password formatting spaces.")
+                print("SMTP configuration: removed Gmail app password copy formatting.")
             password = compact
         elif user.lower().endswith(("@gmail.com", "@googlemail.com")):
-            raise ConfigurationError("GSOC_SMTP_PASSWORD is not in Gmail app password format")
+            # Only the provider can validate the credential. Do not alter unknown formats.
+            print("::warning::GSOC_SMTP_PASSWORD does not match the usual Gmail app password format.")
     return host, user, password, int(port)
 
 
