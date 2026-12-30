@@ -52,6 +52,11 @@ def validate_target(repo, number, evidence, confirmed, setup, test):
             "\n" not in test and "\n" not in setup, "Supply a bounded single-line setup/test command")
 
 
+def allow_external_write(repo):
+    require(repo.lower() != "pandas-dev/pandas",
+            "pandas requires manual GitHub interactions. Do not automate posting or pushing.")
+
+
 def prepare():
     check_actor()
     repo = os.environ["TARGET"]
@@ -219,6 +224,7 @@ def submission_check():
     run("gh", "run", "download", source, "--repo", CONTROLLER,
         "--name", "gsoc-reviewed-patch", "--dir", "review")
     plan = approved_manifest("review/manifest.json", digest, source)
+    allow_external_write(plan["repo"])
     issue = gh_api(f"repos/{plan['repo']}/issues/{plan['issue']}")
     require(issue["state"] == "open" and all(a["login"] == OWNER for a in issue.get("assignees", [])),
             "Issue no longer available")
@@ -235,6 +241,7 @@ def submit():
     # Separate step. No upstream code, tests or Codex run with this write credential.
     check_actor()
     plan = approved_manifest("review/manifest.json", os.environ["APPROVED_SHA"], os.environ["SOURCE_RUN"])
+    allow_external_write(plan["repo"])
     require(bool(os.environ.get("GH_TOKEN")), "Set GSoC submission token in protected environment")
     require(gh_api("user")["login"] == OWNER, "Write token must belong to the owner")
     fork = OWNER + "/" + plan["repo"].split("/")[1]

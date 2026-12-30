@@ -14,3 +14,8 @@ Use the local free_codex module with ChatGPT sign-in, not an API key. Never copy
 
 ## Laptop-off cloud task
 Use cloud-queue.json as the per-issue human approval record. Recheck policy and scope before coding. If there are no eligible approved entries, report candidates for review without making changes. Never submit a PR or write to an upstream repository automatically; keep proposed changes in the temporary cloud workspace or present a reviewable diff. Never claim execution if the task lacks a usable environment. Do not purchase API credits, use API keys, or upload login credentials.
+
+## Monitoring and approved actions
+Check CI and human feedback at the latest PR head. Compare failures against the base before suggesting a repair. For an approved queue item, prepare a minimal fix and test it in isolation if attributable to the change. Report unrelated failures separately. Do not weaken tests or copy an unrelated upstream patch. No scheduled agent may publish changes or reply to reviewers. The owner can dispatch one reviewed operation through GSoC approved action when upstream expressly permits it. pandas requires manual GitHub interactions.
+
+Only when the owner creates the exact opt-in controller status issue described in README may the cloud task replace that issue's body with the designated phase and IST timestamp. Do not edit other issues or include any personal data in status messages.

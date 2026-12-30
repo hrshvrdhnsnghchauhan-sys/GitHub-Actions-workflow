@@ -119,6 +119,8 @@ def track(config, search, now, days):
     prefix = f"is:public is:pr author:{config['github_user']}"
     sections = [
         ("Open PRs", "is:open"),
+        ("Open PRs with failing CI", "is:open status:failure"),
+        ("Open PRs with pending CI", "is:open status:pending"),
         ("Open PRs with requested changes", "is:open review:changes_requested"),
         ("Open PRs with recent activity", f"is:open updated:>={since}"),
         ("PRs opened in period", f"created:>={since}"),

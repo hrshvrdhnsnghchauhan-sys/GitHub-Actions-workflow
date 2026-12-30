@@ -1,0 +1,64 @@
+name: GSoC approved action
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: One action on a project permitting automation
+        type: choice
+        options: [claim, push, pr, reply]
+        required: true
+      repository:
+        description: Watchlist owner/repository
+        required: true
+        type: string
+      number:
+        description: Issue number (for reply only, PR number)
+        required: true
+        type: string
+      policy:
+        description: GitHub URL proving permission for this action
+        required: true
+        type: string
+      details:
+        description: Exact public JSON from review. See README. Never enter secrets.
+        required: true
+        type: string
+      approved:
+        description: I reviewed the policy and authorize this exact action, text and changes
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: gsoc-owner-action
+  cancel-in-progress: false
+jobs:
+  check:
+    if: >-
+      inputs.approved && github.actor == 'hrshvrdhnsnghchauhan-sys' &&
+      github.repository == 'hrshvrdhnsnghchauhan-sys/GitHub-Actions-workflow' &&
+      github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate target and run isolated before and after tests for a push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m scripts.owner_action check
+  write:
+    needs: check
+    environment: gsoc-submit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Recheck live state and perform one approved action
+        env:
+          GH_TOKEN: ${{ secrets.GSOC_PR_TOKEN }}
+        run: python -m scripts.owner_action write

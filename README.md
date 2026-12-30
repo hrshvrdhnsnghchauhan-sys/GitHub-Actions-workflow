@@ -2,6 +2,51 @@
 
 A contribution assistant for Harshvardhan's genuine open-source preparation. The original 11:55 PM IST repository health check remains unchanged.
 
+
+## Start and finish email alerts
+
+1. In [Actions secrets](https://github.com/hrshvrdhnsnghchauhan-sys/GitHub-Actions-workflow/settings/secrets/actions), set three private repository secrets. Use a provider that supports authenticated SMTP. A dedicated sending mailbox with an app-specific password is preferable. Never send credentials in chat, commit them or paste them in a workflow form.
+   - `GSOC_SMTP_HOST` is the provider's SMTP hostname without a scheme.
+   - `GSOC_SMTP_USER` is your full email address. Mail goes only to that same address.
+   - `GSOC_SMTP_PASSWORD` is the provider's SMTP credential. Port 465 uses implicit TLS. For STARTTLS, set repository **variable** `GSOC_SMTP_PORT` to `587`.
+2. Open [GSoC email alerts](https://github.com/hrshvrdhnsnghchauhan-sys/GitHub-Actions-workflow/actions/workflows/gsoc-alerts.yml) and run on main for one test message. Check your inbox and spam. Without credentials, automatic alerts warn and skip. The manual test fails if unconfigured. SMTP acceptance does not guarantee delivery.
+3. For the separate ChatGPT cloud run, [create the prefilled status issue](https://github.com/hrshvrdhnsnghchauhan-sys/GitHub-Actions-workflow/issues/new?title=GSoC%20Cloud%20Coding%20status&body=GSoC%20status%20v1%20%7C%20ready) as owner, exactly once. This explicitly opts into **public** status and timestamp edits to this issue only. Leave the title `GSoC Cloud Coding status` and body `GSoC status v1 | ready` unchanged when opening it. The task replaces the body with `GSoC status v1 | started | YYYY-MM-DD HH:MM:SS IST` then `finished` or `blocked` in the same format. Close the issue to opt out. No issue is required for ordinary Actions alerts.
+
+The separate notification job listens to start and completion events for six named main-branch workflows, including failure and cancellation. It uses trusted controller code, never downloads artifacts or executes event payloads. Events are asynchronous and messages can arrive late or out of order. A cloud session that cannot start, lacks GitHub write access, or is interrupted may miss a signal. A finished signal can mean no eligible work. See the run summary or chat for actual results.
+
+## CI and review follow-up
+
+Reports include GitHub search results for failing and pending CI. The scheduled cloud session checks live PR heads, failing jobs and review threads. It compares failures to the base and prepares a tested fix only for a relevant, actively approved queue entry. Review feedback is checked daily. This is not an instant CI webhook. For pandas, personally handle claims, pushes, PRs, disclosures and all community wording. No automatic operation below can target pandas.
+
+## GSoC approved action (no paid API)
+
+The optional [owner workflow](https://github.com/hrshvrdhnsnghchauhan-sys/GitHub-Actions-workflow/actions/workflows/gsoc-owner.yml) performs one operation per explicit approval. Keep using chat and manual posting if the project prohibits automation or the token cannot be narrowly scoped. This job does not need an OpenAI key. It is independent of the older paid pipeline.
+
+- First confirm explicit permission for AI and the intended action, issue availability, competing PRs and scope. Use only projects on the watchlist. Create your own public fork before push. Push and PR also require a matching active owner-approved queue entry on main, with the exact policy URL, issue, safe setup and meaningful test commands.
+- Configure [environment gsoc-submit](https://github.com/hrshvrdhnsnghchauhan-sys/GitHub-Actions-workflow/settings/environments) with a main-only deployment rule and owner review. Set `GSOC_PR_TOKEN` only as an environment secret with the minimum access for the intended action. A fork push needs contents write to the fork. Posting to upstream may require separate permissions your token cannot grant. Do not broaden access to unrelated repositories. Use manual submission if unavailable.
+- Choose **Run workflow** on main, select the operation and enter repository, number, upstream policy URL and exact public JSON details below. Review before ticking approval. The workflow cannot validate the meaning of the policy URL. Never put secrets in inputs. Every run is a fresh approval. A push never submits a PR.
+
+| Operation | Number | Reviewed details JSON |
+|---|---|---|
+| claim | Issue | `{"body":"exact project-approved claim text"}` sends one request. Verify actual assignment afterwards. |
+| push | Issue | `{"base":"40 hex","title":"commit title","sha256":"64 hex","patch_b64":"base64 of reviewed patch"}`. Include `"pr":123` only for a repair based on the exact head of your current PR. |
+| pr | Issue | `{"base":"upstream SHA","head":"pushed SHA","title":"title","body":"your explanation, tests and accurate AI disclosure"}` |
+| reply | PR | `{"head":"current PR SHA","comment_id":123,"body":"your exact reply"}`. For a conversation comment add `"conversation":true`. Otherwise use a root inline review comment ID. |
+
+For a small reviewed patch, generate push details locally with this command. Substitute the actual patch file, base SHA and title. Compare the digest with the review report before submitting. Large patches that exceed the workflow input limit must be handled manually.
+
+```sh
+python3 - change.patch BASE_SHA "Commit title" <<'PY'
+import base64, hashlib, json, pathlib, sys
+data = pathlib.Path(sys.argv[1]).read_bytes()
+print(json.dumps(dict(base=sys.argv[2], title=sys.argv[3],
+                      sha256=hashlib.sha256(data).hexdigest(),
+                      patch_b64=base64.b64encode(data).decode())))
+PY
+```
+
+A push preflight applies the exact patch and runs the configured baseline and patched tests in separate Python 3.12 containers without credentials. The write job runs on a fresh runner and checks the patch and target again. It pushes only to your fork's `gsoc-issue-N` branch without force. For a new PR, use the first tested push on a current upstream base. For subsequent commits to an existing PR, include its number and latest head. If setup or tests fail, review locally. No retries, empty commits, new forks or merges are performed automatically.
+
 ## Schedule and reports
 
 | Workflow | IST schedule | Output |

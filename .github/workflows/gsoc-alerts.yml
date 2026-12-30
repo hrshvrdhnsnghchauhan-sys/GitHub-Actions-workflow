@@ -1,0 +1,42 @@
+name: GSoC email alerts
+on:
+  workflow_run:
+    workflows:
+      - GSoC daily report
+      - GSoC weekly report
+      - Daily repository check
+      - GSoC Codex patch (paid API opt-in)
+      - GSoC submit approved PR (paid pipeline opt-in)
+      - GSoC approved action
+    types: [in_progress, completed]
+    branches: [main]
+  issues:
+    types: [edited]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    if: >-
+      github.repository == 'hrshvrdhnsnghchauhan-sys/GitHub-Actions-workflow' &&
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'workflow_run' && github.event.workflow_run.head_repository.full_name == github.repository) ||
+       (github.event_name == 'workflow_dispatch' && github.actor == github.repository_owner) ||
+       (github.event_name == 'issues' && github.actor == github.repository_owner &&
+        github.event.issue.user.login == github.repository_owner && github.event.issue.title == 'GSoC Cloud Coding status'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Send private status email or explain missing setup
+        env:
+          GSOC_SMTP_HOST: ${{ secrets.GSOC_SMTP_HOST }}
+          GSOC_SMTP_USER: ${{ secrets.GSOC_SMTP_USER }}
+          GSOC_SMTP_PASSWORD: ${{ secrets.GSOC_SMTP_PASSWORD }}
+          GSOC_SMTP_PORT: ${{ vars.GSOC_SMTP_PORT }}
+        run: python -m scripts.alerts

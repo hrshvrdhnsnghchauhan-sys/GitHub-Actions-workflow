@@ -104,6 +104,7 @@ def submit(args):
     tools_ready("git", "gh")
     folder = validate_review_dir(args.run)
     plan = common.approved_manifest(folder / "manifest.json", args.sha, args.run)
+    common.allow_external_write(plan["repo"])
     common.require(common.gh_api("user")["login"] == common.OWNER, "Wrong GitHub login")
     _, branch, base = issue_details(plan["repo"], plan["issue"])
     common.require(branch == plan["branch"] and base == plan["base"], "Upstream moved; prepare and review a fresh patch")

@@ -43,6 +43,8 @@ class Tests(unittest.TestCase):
         self.assertIn("2026-12-28 (inclusive)", out)
         self.assertIn("AI policy status", out)
         self.assertTrue(all("is:public" in q for q in s.queries))
+        self.assertTrue(any("status:failure" in q for q in s.queries))
+        self.assertTrue(any("status:pending" in q for q in s.queries))
         self.assertTrue(any("review:changes_requested" in q for q in s.queries))
     def test_weekly_range(self):
         out = report(CONFIG, FakeSearch(), "weekly", dt.datetime(2026, 12, 29, tzinfo=dt.timezone.utc))
