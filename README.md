@@ -14,6 +14,12 @@ A contribution assistant for Harshvardhan's genuine open-source preparation. The
 
 The separate notification job listens to start and completion events for six named main-branch workflows, including failure and cancellation. It uses trusted controller code, never downloads artifacts or executes event payloads. Events are asynchronous and messages can arrive late or out of order. A cloud session that cannot start, lacks GitHub write access, or is interrupted may miss a signal. A finished signal can mean no eligible work. See the run summary or chat for actual results.
 
+## Pandas review and triage alerts
+
+[Pandas alerts](https://github.com/hrshvrdhnsnghchauhan-sys/GitHub-Actions-workflow/actions/workflows/pandas-watch.yml) checks every 15 minutes on GitHub Actions. Use **Run workflow** on main for an extra check or **Disable workflow** to pause. It sends one digest to the existing SMTP mailbox only when pandas issue #73431 loses `Needs Triage` or someone else submits a review, inline reply or discussion comment on PR #73372 or #73426. It excludes bots and the owner's own posts. Mail contains event types, reviewer names, IST times and GitHub links. No comment bodies are included.
+
+The job reads GitHub with a read-only token. It uses the previous successful run as its checkpoint, with a two-minute delay for GitHub indexing. Failed checks or SMTP attempts are retried at the next run. GitHub scheduling delays can increase latency. Retain successful run history to avoid replaying alerts. A job interrupted after SMTP acceptance can also repeat a message. The initial push sends one marked test message. For a repeat test, select the test email option in **Run workflow**. The subject includes the run ID. SMTP acceptance confirms submission to the mail server, but inbox placement requires checking the mailbox.
+
 ## CI and review follow-up
 
 Reports include GitHub search results for failing and pending CI. The scheduled cloud session checks live PR heads, failing jobs and review threads. It compares failures to the base and prepares a tested fix only for a relevant, actively approved queue entry. Review feedback is checked daily. This is not an instant CI webhook. For pandas, personally handle claims, pushes, PRs, disclosures and all community wording. No automatic operation below can target pandas.

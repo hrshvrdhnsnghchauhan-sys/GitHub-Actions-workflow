@@ -1,0 +1,48 @@
+name: Pandas review and triage alerts
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+    inputs:
+      test_email:
+        description: Send a marked test email as well as checking GitHub
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/pandas-watch.yml'
+      - 'scripts/pandas_watch.py'
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: pandas-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    if: >-
+      github.repository == 'hrshvrdhnsnghchauhan-sys/GitHub-Actions-workflow' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_dispatch' || github.actor == github.repository_owner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Check alert filters
+        run: python -m unittest discover -s tests -p test_pandas_watch.py
+      - name: Check pandas and email new activity
+        env:
+          PANDAS_TEST_EMAIL: ${{ (github.event_name == 'push' && github.run_number == 1 && github.run_attempt == 1) || (github.event_name == 'workflow_dispatch' && inputs.test_email) }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GSOC_SMTP_HOST: ${{ secrets.GSOC_SMTP_HOST }}
+          GSOC_SMTP_USER: ${{ secrets.GSOC_SMTP_USER }}
+          GSOC_SMTP_PASSWORD: ${{ secrets.GSOC_SMTP_PASSWORD }}
+          GSOC_SMTP_PORT: ${{ vars.GSOC_SMTP_PORT }}
+        run: python -m scripts.pandas_watch
